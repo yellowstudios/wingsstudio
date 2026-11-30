@@ -1,13 +1,7 @@
 {
   "view": "year",
-  "todayKey": "2026-11-29",
+  "todayKey": "2026-11-30",
   "days": [
-    {
-      "key": "2026-10-30",
-      "name": "Fri",
-      "num": "30",
-      "monthNum": "10"
-    },
     {
       "key": "2026-10-31",
       "name": "Sat",
@@ -2376,6 +2370,12 @@
       "key": "2027-11-29",
       "name": "Mon",
       "num": "29",
+      "monthNum": "11"
+    },
+    {
+      "key": "2027-11-30",
+      "name": "Tue",
+      "num": "30",
       "monthNum": "11"
     }
   ],
@@ -8903,46 +8903,6 @@
         "videoUrl": "",
         "inclusion": false,
         "instances": [
-          {
-            "instanceId": "OI_350",
-            "title": "Treasure Coast Improv Jam",
-            "location": "Wings Studio, 1649 SE Port St. Lucie Blvd., Port St. Lucie FL 34952",
-            "startTime": "4:00 PM",
-            "endTime": "6:00 PM",
-            "start": "2026-11-29T21:00:00.000Z",
-            "end": "2026-11-29T23:00:00.000Z",
-            "startMs": 1795986000000,
-            "dateLabel": "Sun, Nov 29, 2026",
-            "costText": "$8.00",
-            "spotsText": "",
-            "dayKey": "2026-11-29",
-            "duration": "02:00:00",
-            "category": "Miscellaneous",
-            "type": "Gathering",
-            "inclusion": false,
-            "participantNotes": "Come play! Treasure Coast Improv Jam meets every other Sunday at Wings Studio in Port St. Lucie, a dance studio run by Wings To Fly Dance Company, a nonprofit. Whether it’s your first jam or you’ve been coming since day one, there’s a spot for you. Please note: shoes off at the door. Since this is a dance studio, everyone leaves their shoes at the entrance. Socks or bare feet are both fine, whatever is most comfortable for you.\n\nPlease arrive 5–10 minutes early so you have time to take off your shoes, sign in, and settle in. We’ll start right at 4:00.\n\nWhat to expect\nTwo hours of short-form improv in a private room with no audience. You don’t need any experience, and there’s no pressure to be funny. We’ll explain every game before we play it, and you can watch first and jump in whenever you’re ready. Every jam mixes things up with new games and scenes, so it’s never the same session twice.\n\nAgenda\n\n4:00 PM: Welcome and introductions\nWarm-ups to get loose and comfortable\nExercises to build improv skills\nFun short-form games\nImprov scenes\n6:00 PM: Wrap-up\nWhat to bring\n\nComfortable clothes you can move in\nSocks, if you’d rather not go barefoot\nWater\nAn open mind\nParking\nFree parking right next to the studio. You’ll see the studio as soon as you pull in.\n\nCost\nSuggested donation of $5–10 at the door, cash or Venmo. Extra is welcome and goes toward the space and group costs. No one is turned away.\n\nAges: 18+\nPlease RSVP so we know how many people to plan for. See you there!",
-            "imageUrl": "https://secure.meetupstatic.com/photos/event/a/d/c/9/highres_537044489.webp?w=640",
-            "status": "pending close-out",
-            "statusLabel": "Pending Close-Out",
-            "statusColor": "#0d47a1",
-            "borderColor": "#90caf9",
-            "isPast": true,
-            "isPublic": true,
-            "isFull": false,
-            "isCancelled": false,
-            "tiers": [],
-            "accessOnly": false,
-            "registrationFormType": "External",
-            "externalUrl": "https://www.meetup.com/en-AU/treasure-coast-improv-jam/events/",
-            "paymentOption": "Donation",
-            "hiddenFromSite": false,
-            "sessionId": "O_017",
-            "donation": true,
-            "free": false,
-            "payElsewhere": false,
-            "suggestedAmount": 8,
-            "instanceTitle": "Treasure Coast Improv Jam"
-          },
           {
             "instanceId": "OI_351",
             "title": "Treasure Coast Improv Jam",

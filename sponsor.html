@@ -73,6 +73,19 @@
   @keyframes spin { to { transform: rotate(360deg); } }
   .gift { display:flex; justify-content:space-between; align-items:center; gap: 10px; border:1px solid var(--line); border-radius: 10px; padding: 12px; margin-top: 8px; text-align:left; }
   .hidden { display:none !important; }
+  .pkg.taken { background: #f4f2ee; border-color: #e2ddd4; box-shadow: none; position: relative; }
+  .pkg.taken .name, .pkg.taken .price, .pkg.taken .desc, .pkg.taken ul { opacity: .5; }
+  .pkg.taken .price { color: var(--muted); }
+  .pkg .flag { margin: 4px 0 10px; background: #fff; border: 1px solid #d9cfbd; border-left: 4px solid var(--accent); border-radius: 8px; padding: 9px 11px; font-size: 13px; line-height: 1.4; }
+  .pkg .flag .k { display:block; font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent-dark); font-weight: 800; margin-bottom: 2px; }
+  .pkg .flag strong { font-size: 15px; color: var(--ink); }
+  .pkg .choose:disabled { background: #d8d3cc; color: #6f6a64; cursor: default; }
+  .pkg .left { font-size: 12px; font-weight: 700; color: var(--accent-dark); margin: -2px 0 8px; }
+  .logo-box { border: 1.5px dashed #d8cbb0; border-radius: 10px; padding: 12px; background: #fffdf8; }
+  .logo-box input[type=file] { font: inherit; font-size: 13px; width: 100%; }
+  .logo-prev { display:flex; align-items:center; gap: 10px; margin-top: 8px; font-size: 13px; }
+  .logo-prev img { max-height: 56px; max-width: 140px; border: 1px solid var(--line); border-radius: 6px; background: #fff; padding: 3px; }
+  .logo-prev .x { background:none; border:none; color: var(--bad); text-decoration: underline; cursor: pointer; font-size: 12px; padding: 0; }
   .hp { position:absolute; left:-9999px; }
   @media (max-width: 600px) { .row { grid-template-columns: 1fr; } .form { padding: 16px; } }
 </style>
@@ -125,13 +138,15 @@ function renderPackages() {
     h += '<div class="group"><h2>' + esc(g.title) + '</h2><div class="gsub">' + esc(g.sub) + '</div><div class="grid">';
     list.forEach(function(p) {
       var shown = p.benefits.slice(0, 5), rest = p.benefits.length - shown.length;
-      h += '<div class="pkg' + (S.pick && S.pick.id === p.id ? ' sel' : '') + '" id="pkg-' + esc(p.id) + '">'
+      h += '<div class="pkg' + (p.soldOut ? ' taken' : '') + (S.pick && S.pick.id === p.id ? ' sel' : '') + '" id="pkg-' + esc(p.id) + '">'
          + '<div class="name">' + esc(p.title) + '</div>'
          + '<div class="price">' + (g.key === 'custom' ? 'Your choice' : money(p.investment) + ' <small>' + g.per + '</small>') + '</div>'
+         + takenFlag(p)
          + (p.description ? '<div class="desc">' + esc(p.description) + '</div>' : '')
          + (p.benefits.length ? '<ul id="ben-' + esc(p.id) + '">' + shown.map(benefitLi).join('') + '</ul>'
              + (rest > 0 ? '<button class="more" onclick="moreBenefits(\'' + esc(p.id) + '\', this)">+ ' + rest + ' more benefit' + (rest === 1 ? '' : 's') + '</button>' : '') : '')
-         + '<button class="choose" onclick="choose(\'' + esc(p.id) + '\')">' + (S.pick && S.pick.id === p.id ? '✓ Selected' : 'Choose ' + esc(p.title)) + '</button>'
+         + (p.soldOut ? '<button class="choose" disabled>Already sponsored this season</button>'
+             : '<button class="choose" onclick="choose(\'' + esc(p.id) + '\')">' + (S.pick && S.pick.id === p.id ? '✓ Selected' : 'Choose ' + esc(p.title)) + '</button>')
          + '</div>';
     });
     h += '</div></div>';
@@ -140,6 +155,17 @@ function renderPackages() {
   h += '<p style="text-align:center;margin-top:30px;font-size:13px;color:var(--muted)">Already give monthly? <a href="?manage=1" style="color:var(--accent-dark)">Manage or cancel your monthly gift</a> · Questions? <a href="mailto:info@wtfdc.org" style="color:var(--accent-dark)">info@wtfdc.org</a></p>';
   $('app').innerHTML = h; height();
   if (S.pick) renderForm();
+}
+// A limited package someone already has: greyed out, with who sponsors it (free advertising for them)
+function takenFlag(p) {
+  if (p.soldOut) {
+    var names = (p.sponsoredBy || []).filter(Boolean);
+    if (names.length) return '<div class="flag"><span class="k">Sponsored by</span><strong>' + names.map(esc).join(' &amp; ') + '</strong></div>';
+    if (p.sponsors) return '<div class="flag"><span class="k">Sponsored</span><strong>Thank you to our sponsor!</strong></div>';
+    return '<div class="flag"><span class="k">Reserved</span>Someone has just signed up for this package.</div>';
+  }
+  if (p.limit > 1 && p.left !== null && p.left < p.limit) return '<div class="left">Only ' + p.left + ' of ' + p.limit + ' spots left this season</div>';
+  return '';
 }
 function benefitLi(b) { return '<li>' + esc(b.name) + (b.detail ? ' <em>— ' + esc(b.detail) + '</em>' : '') + '</li>'; }
 function moreBenefits(id, btn) {
@@ -179,6 +205,10 @@ function renderForm() {
      + '<div class="row"><div class="field"><label for="f-business">Business or organization</label><input type="text" id="f-business" autocomplete="organization"><div class="hint">If you are sponsoring as a business.</div></div>'
      + '<div class="field"><label for="f-website">Website</label><input type="text" id="f-website" placeholder="https://"></div></div>'
      + '<div class="field"><label for="f-recog">How should we list your name?</label><input type="text" id="f-recog" placeholder="e.g. The Smith Family, Smith Insurance Agency, or Anonymous"><div class="hint">This is how you will appear in programs and on our sponsor page.</div></div>'
+     + '<div class="field"><label for="f-logo">Your logo <span style="font-weight:400;color:var(--muted)">(optional)</span></label>'
+     + '<div class="logo-box"><input type="file" id="f-logo" accept=".png,.jpg,.jpeg,.svg,.pdf,image/png,image/jpeg,image/svg+xml,application/pdf" onchange="pickLogo(this)">'
+     + '<div class="hint">PNG, JPG, SVG or PDF, up to 10 MB — for programs and our sponsor page. You can also email it to info@wtfdc.org later.</div>'
+     + '<div class="logo-prev" id="logo-prev"></div></div></div>'
      + '<div class="field"><label for="f-msg">Anything you would like us to know?</label><textarea id="f-msg"></textarea></div>'
      + '<input type="text" id="f-website2" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">';
 
@@ -186,7 +216,7 @@ function renderForm() {
   var opts = monthly
     ? [['card', 'Card — automatic monthly payment', 'Next you will go to Square\'s secure payment page. Charged each month until you cancel.']]
     : [['card', 'Pay by card now', 'Next you will go to Square\'s secure payment page.'],
-       ['invoice', 'Send me an invoice', 'We will email an invoice within a few business days.'],
+       ['invoice', 'Send me an invoice', 'Square emails you an invoice right away — pay it by card or bank transfer.'],
        ['check', 'Check by mail', 'Payable to Wings to Fly Dance Company — mailing address is shown next.'],
        ['zelle', 'Zelle', 'Send to ' + S.zelle + ' — details are shown next.']];
   if (monthly) S.pay = 'card';
@@ -204,9 +234,43 @@ function renderForm() {
      + '<p style="font-size:12px;color:var(--muted);margin-top:12px">Wings to Fly Dance Company is a 501(c)(3) nonprofit. Your gift is tax-deductible to the extent allowed by law; the value of tickets or other benefits you receive is not deductible.</p>'
      + '</div>';
   $('form-slot').innerHTML = h;
+  showLogo();
   var amt = $('f-amount');
   if (amt) amt.addEventListener('input', function() { var c = $('consent-amt'); if (c) c.textContent = Number(amt.value) > 0 ? money(amt.value) : 'the amount above'; });
   height();
+}
+// ── Logo ──
+var LOGO_TYPES = { 'image/png': 1, 'image/jpeg': 1, 'image/svg+xml': 1, 'application/pdf': 1 };
+function pickLogo(inp) {
+  var f = inp.files && inp.files[0];
+  $('err').style.display = 'none';
+  if (!f) return;
+  var type = f.type || (/\.svg$/i.test(f.name) ? 'image/svg+xml' : /\.pdf$/i.test(f.name) ? 'application/pdf' : '');
+  if (!LOGO_TYPES[type]) { inp.value = ''; return showErr('Please choose a PNG, JPG, SVG or PDF file for your logo.'); }
+  if (f.size > 10 * 1024 * 1024) { inp.value = ''; return showErr('Your logo file is larger than 10 MB. Please choose a smaller file, or email it to info@wtfdc.org.'); }
+  S.logo = { file: f, type: type, url: /^image\//.test(type) ? URL.createObjectURL(f) : '' };
+  showLogo();
+}
+function showLogo() {
+  var box = $('logo-prev'); if (!box) return;
+  if (!S.logo) { box.innerHTML = ''; return; }
+  box.innerHTML = (S.logo.url ? '<img src="' + S.logo.url + '" alt="Your logo">' : '<span>📄</span>')
+    + '<span>' + esc(S.logo.file.name) + ' · ' + (S.logo.file.size < 1048576 ? Math.max(1, Math.round(S.logo.file.size / 1024)) + ' KB' : (S.logo.file.size / 1048576).toFixed(1) + ' MB') + '</span>'
+    + '<button type="button" class="x" onclick="S.logo=null;$(\'f-logo\').value=\'\';showLogo()">Remove</button>';
+  height();
+}
+function uploadLogo(r) {   // after the sign-up is saved: send the logo, then carry on (a failed upload never stops the sign-up)
+  if (!S.logo) return Promise.resolve({ skipped: true });
+  return new Promise(function(res) {
+    var fr = new FileReader();
+    fr.onload = function() {
+      apiPost({ action: 'sponsorLogo', id: r.id, k: r.key, name: S.logo.file.name, type: S.logo.type, data: String(fr.result).split(',')[1] || '' })
+        .then(function(x) { res(x && x.success ? { ok: true } : { ok: false, message: (x && x.message) || '' }); })
+        .catch(function() { res({ ok: false }); });
+    };
+    fr.onerror = function() { res({ ok: false }); };
+    fr.readAsDataURL(S.logo.file);
+  });
 }
 function setFreq(f) { var keep = collect(); S.freq = f; renderForm(); restore(keep); }
 function markPay() {
@@ -235,27 +299,39 @@ function submitSignup() {
   apiPost({ action: 'sponsorSignup', packageId: p.id, amount: v.amount, frequency: S.freq, payMethod: S.pay,
             firstName: v.first, lastName: v.last, email: v.email, phone: v.phone, businessName: v.business, website: v.website,
             recognitionName: v.recog, message: v.msg, consent: S.freq === 'monthly' ? !!$('f-consent').checked : false,
-            website2: $('f-website2').value }).then(function(r) {
+            hasLogo: !!S.logo, website2: $('f-website2').value }).then(function(r) {
+    if (r && r.soldOut && r.packages) {   // someone else took it a moment ago
+      S.packages = r.packages; S.pick = null; renderPackages(); window.scrollTo(0, 0); toTop();
+      var note = document.createElement('div'); note.className = 'err'; note.style.cssText = 'display:block;text-align:center;margin:0 0 16px';
+      note.textContent = r.message; $('app').insertBefore(note, $('app').firstChild); height();
+      return;
+    }
     if (!r || !r.success) { btn.disabled = false; btn.textContent = 'Try again'; return showErr((r && r.message) || 'Something went wrong. Please try again.'); }
+    if (S.logo) btn.textContent = 'Uploading your logo…';
+    uploadLogo(r).then(function(up) { r.logoProblem = up && up.ok === false; afterSignup(r, v, btn); });
+  }).catch(function() { btn.disabled = false; btn.textContent = 'Try again'; showErr('We could not reach our server. Please try again in a moment.'); });
+}
+function afterSignup(r, v, btn) {
+    var logoNote = r.logoProblem ? '<p style="font-size:13px;color:var(--bad)">We could not upload your logo — please email it to <a href="mailto:info@wtfdc.org">info@wtfdc.org</a>.</p>' : '';
     if (r.checkoutUrl) {
       // Straight on to Square's secure payment page (Square does not allow its payment page inside other websites)
       btn.textContent = 'Opening secure payment…';
-      try { window.top.location.href = r.checkoutUrl; return; } catch (e) {}
+      if (!r.logoProblem) { try { window.top.location.href = r.checkoutUrl; return; } catch (e) {} }
       // The browser blocked the jump: show the button for step 2
       setApp('<div class="done" style="text-align:left"><div style="text-align:center"><span class="step">Step 2 of 2 — payment</span><h2>Your payment is not finished yet</h2></div>'
         + '<p>Your ' + esc(r.packageTitle) + ' sponsorship details are saved. Click the button to pay '
         + (r.frequency === 'monthly' ? '<strong>' + esc(r.amountText) + ' a month</strong>' : '<strong>' + esc(r.amountText) + '</strong>') + ' on Square\'s secure payment page.</p>'
+        + logoNote
         + '<a class="bigbtn" style="text-align:center" href="' + esc(r.checkoutUrl) + '" target="_top">Pay securely with Square ›</a>'
         + '<p style="font-size:12px;margin-top:12px;text-align:center">You will come back to this page when the payment is complete. Sponsorship ID ' + esc(r.id) + '.</p></div>');
       return;
     }
     setApp('<div class="done"><div class="icon ok">✓</div><h2>Thank you, ' + esc(v.first) + '!</h2>'
       + '<p>Your <strong>' + esc(r.packageTitle) + '</strong> sponsorship (' + esc(r.amountText) + ') is confirmed. We have emailed you a copy of these details.</p>'
-      + (r.instructions ? '<div class="box">' + esc(r.instructions) + '</div>' : '')
+      + (r.instructions ? '<div class="box">' + esc(r.instructions) + '</div>' : '') + logoNote
       + '<p style="font-size:13px">Sponsorship ID: <strong>' + esc(r.id) + '</strong></p>'
       + '<a class="sub" href="https://www.wtfdc.org" target="_top">Return to wtfdc.org</a></div>');
     window.scrollTo(0, 0);
-  }).catch(function() { btn.disabled = false; btn.textContent = 'Try again'; showErr('We could not reach our server. Please try again in a moment.'); });
 }
 
 // ── Back from Square ──
@@ -328,13 +404,24 @@ function manageCancel(id, btn) {
 (function start() {
   if (param('done')) return showDone(param('done'), param('k'));
   if (param('manage')) return showManage();
-  apiPost({ action: 'sponsorPing' }).catch(function() {});   // wakes the server so sign-up is quick
   var shown = false;
+  // The live list (also wakes the server so sign-up is quick): keeps "Sponsored by" up to the minute
+  apiPost({ action: 'sponsorPackages' }).then(function(r) {
+    if (!r || !r.success || !r.packages) return;
+    try { localStorage.setItem('wings_sponsor_pkgs', JSON.stringify(r)); } catch (e) {}
+    if (!shown) return use(r);
+    S.packages = r.packages;
+    if (S.pick) {
+      var now = S.packages.filter(function(p) { return p.id === S.pick.id; })[0];
+      if (now && now.soldOut) { S.pick = null; renderPackages(); var e = document.createElement('div'); e.className = 'err'; e.style.cssText = 'display:block;text-align:center;margin:0 0 16px'; e.textContent = 'Sorry — ' + now.title + ' has just been taken. Please choose another package.'; $('app').insertBefore(e, $('app').firstChild); height(); return; }
+      if (!$('signup')) renderPackages();
+    } else renderPackages();
+  }).catch(function() {});
   function use(r) {
     if (!r || !r.packages || !r.packages.length) return false;
     S.packages = r.packages; S.mail = r.mailAddress || []; S.zelle = r.zelle || '';
     var want = param('package');
-    if (want && !S.pick) S.pick = S.packages.filter(function(p) { return p.id === want || p.title.toLowerCase() === want.toLowerCase(); })[0] || null;
+    if (want && !S.pick) S.pick = S.packages.filter(function(p) { return !p.soldOut && (p.id === want || p.title.toLowerCase() === want.toLowerCase()); })[0] || null;
     if (S.pick) { S.pick = S.packages.filter(function(p) { return p.id === S.pick.id; })[0] || S.pick; if (!shown) S.freq = S.pick.group === 'monthly' ? 'monthly' : 'one-time'; }
     if (!shown || !$('signup')) renderPackages();   // never redraw under someone filling in the form
     shown = true;

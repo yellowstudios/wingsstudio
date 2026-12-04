@@ -5014,7 +5014,7 @@
       "end": "2026-12-13T23:00:00.000Z",
       "startMs": 1797195600000,
       "dateLabel": "Sun, Dec 13, 2026",
-      "costText": "$8.00",
+      "costText": "$10.00",
       "spotsText": "",
       "dayKey": "2026-12-13",
       "duration": "Sat Dec 30 1899 02:00:00 GMT-0500 (Eastern Standard Time)",
@@ -5041,7 +5041,7 @@
       "donation": true,
       "free": false,
       "payElsewhere": false,
-      "suggestedAmount": 8
+      "suggestedAmount": 10
     },
     {
       "instanceId": "OI_072",

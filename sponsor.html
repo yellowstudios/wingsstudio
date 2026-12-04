@@ -80,7 +80,9 @@
   .pkg .flag .k { display:block; font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent-dark); font-weight: 800; margin-bottom: 2px; }
   .pkg .flag strong { font-size: 15px; color: var(--ink); }
   .pkg .choose:disabled { background: #d8d3cc; color: #6f6a64; cursor: default; }
-  .pkg .left { font-size: 12px; font-weight: 700; color: var(--accent-dark); margin: -2px 0 8px; }
+  .pkg .flag .more-room { display:block; margin-top: 4px; font-size: 12px; color: var(--accent-dark); font-weight: 600; }
+  .pkg .past { font-size: 12px; color: var(--muted); font-style: italic; margin: -4px 0 10px; line-height: 1.45; }
+  .pkg.taken .past { opacity: .8; }
   .logo-box { border: 1.5px dashed #d8cbb0; border-radius: 10px; padding: 12px; background: #fffdf8; }
   .logo-box input[type=file] { font: inherit; font-size: 13px; width: 100%; }
   .logo-prev { display:flex; align-items:center; gap: 10px; margin-top: 8px; font-size: 13px; }
@@ -145,7 +147,7 @@ function renderPackages() {
          + (p.description ? '<div class="desc">' + esc(p.description) + '</div>' : '')
          + (p.benefits.length ? '<ul id="ben-' + esc(p.id) + '">' + shown.map(benefitLi).join('') + '</ul>'
              + (rest > 0 ? '<button class="more" onclick="moreBenefits(\'' + esc(p.id) + '\', this)">+ ' + rest + ' more benefit' + (rest === 1 ? '' : 's') + '</button>' : '') : '')
-         + (p.soldOut ? '<button class="choose" disabled>Already sponsored this season</button>'
+         + (p.soldOut ? '<button class="choose" disabled>Fully sponsored</button>'
              : '<button class="choose" onclick="choose(\'' + esc(p.id) + '\')">' + (S.pick && S.pick.id === p.id ? '✓ Selected' : 'Choose ' + esc(p.title)) + '</button>')
          + '</div>';
     });
@@ -156,16 +158,16 @@ function renderPackages() {
   $('app').innerHTML = h; height();
   if (S.pick) renderForm();
 }
-// A limited package someone already has: greyed out, with who sponsors it (free advertising for them)
+// Who sponsors a package (free advertising for them), shown on its card. A package that is full is greyed out.
+function joinNames(list) { list = list.map(esc); return list.length > 1 ? list.slice(0, -1).join(', ') + ' &amp; ' + list[list.length - 1] : (list[0] || ''); }
 function takenFlag(p) {
-  if (p.soldOut) {
-    var names = (p.sponsoredBy || []).filter(Boolean);
-    if (names.length) return '<div class="flag"><span class="k">Sponsored by</span><strong>' + names.map(esc).join(' &amp; ') + '</strong></div>';
-    if (p.sponsors) return '<div class="flag"><span class="k">Sponsored</span><strong>Thank you to our sponsor!</strong></div>';
-    return '<div class="flag"><span class="k">Reserved</span>Someone has just signed up for this package.</div>';
-  }
-  if (p.limit > 1 && p.left !== null && p.left < p.limit) return '<div class="left">Only ' + p.left + ' of ' + p.limit + ' spots left this season</div>';
-  return '';
+  var names = (p.sponsoredBy || []).filter(Boolean), h = '';
+  if (names.length) h += '<div class="flag"><span class="k">' + (p.soldOut ? 'Sponsored by' : 'Proudly sponsored by') + '</span><strong>' + joinNames(names) + '</strong>'
+      + (!p.soldOut && p.limit > 1 && p.left > 0 ? '<span class="more-room">Join them — room for ' + p.left + ' more</span>' : '') + '</div>';
+  else if (p.soldOut && p.sponsors) h += '<div class="flag"><span class="k">Sponsored</span><strong>Thank you to our sponsor!</strong></div>';
+  else if (p.soldOut) h += '<div class="flag"><span class="k">Reserved</span>A sponsor has just signed up for this package.</div>';
+  if ((p.pastSponsors || []).length) h += '<div class="past">With thanks to past sponsors: ' + joinNames(p.pastSponsors) + '</div>';
+  return h;
 }
 function benefitLi(b) { return '<li>' + esc(b.name) + (b.detail ? ' <em>— ' + esc(b.detail) + '</em>' : '') + '</li>'; }
 function moreBenefits(id, btn) {

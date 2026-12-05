@@ -154,7 +154,7 @@ function renderPackages() {
     h += '</div></div>';
   });
   h += '<div id="form-slot"></div>';
-  h += '<p style="text-align:center;margin-top:30px;font-size:13px;color:var(--muted)">Already give monthly? <a href="?manage=1" style="color:var(--accent-dark)">Manage or cancel your monthly gift</a> · Questions? <a href="mailto:info@wtfdc.org" style="color:var(--accent-dark)">info@wtfdc.org</a></p>';
+  h += '<p style="text-align:center;margin-top:30px;font-size:13px;color:var(--muted)">Give monthly, or committed to future seasons? <a href="?manage=1" style="color:var(--accent-dark)">Manage your sponsorship</a> · Questions? <a href="mailto:info@wtfdc.org" style="color:var(--accent-dark)">info@wtfdc.org</a></p>';
   $('app').innerHTML = h; height();
   if (S.pick) renderForm();
 }
@@ -196,7 +196,7 @@ function renderForm() {
     + '<div class="selected"><span><strong>' + esc(p.title) + '</strong>' + (priceText ? ' · ' + esc(priceText) : '') + '</span>'
     + '<button class="linkbtn" onclick="S.pick=null;renderPackages();window.scrollTo(0,0);toTop()">Change package</button></div>';
   if (custom) {
-    h += '<div class="row"><div class="field"><label for="f-amount">Your gift ($) <span class="req">*</span></label><input type="number" id="f-amount" min="1" step="1" inputmode="decimal" placeholder="e.g. 50"></div>'
+    h += '<div class="row"><div class="field"><label for="f-amount" id="amount-label">' + (S.pay === 'other' ? 'Estimated value ($) <span style="font-weight:400;color:var(--muted)">(optional)</span>' : 'Your gift ($) <span class="req">*</span>') + '</label><input type="number" id="f-amount" min="1" step="1" inputmode="decimal" placeholder="e.g. 50"></div>'
        + '<div class="field"><label>How often</label><div class="seg"><button type="button" class="' + (!monthly ? 'on' : '') + '" onclick="setFreq(\'one-time\')">One time</button>'
        + '<button type="button" class="' + (monthly ? 'on' : '') + '" onclick="setFreq(\'monthly\')"' + (p.monthlyReady ? '' : ' disabled title="Monthly giving online is coming soon"') + '>Monthly</button></div></div></div>';
   }
@@ -221,12 +221,23 @@ function renderForm() {
        ['invoice', 'Send me an invoice', 'Square emails you an invoice right away — pay it by card or bank transfer.'],
        ['check', 'Check by mail', 'Payable to Wings to Fly Dance Company — mailing address is shown next.'],
        ['zelle', 'Zelle', 'Send to ' + S.zelle + ' — details are shown next.']];
+  if (custom && !monthly) opts.push(['other', 'Something other than money', 'A gift card, a piece of equipment or another item — tell us about it below.']);
   if (monthly) S.pay = 'card';
   opts.forEach(function(o) {
     h += '<label class="' + (S.pay === o[0] ? 'on' : '') + '"><input type="radio" name="pay" value="' + o[0] + '"' + (S.pay === o[0] ? ' checked' : '') + ' onchange="S.pay=this.value;markPay()">'
        + '<span><span class="t">' + esc(o[1]) + '</span><br><span class="d">' + esc(o[2]) + '</span></span></label>';
   });
   h += '</div></div>';
+  if (custom && !monthly) {
+    h += '<div class="field" id="other-box"' + (S.pay === 'other' ? '' : ' style="display:none"') + '><label for="f-other">What would you like to give? <span class="req">*</span></label>'
+       + '<textarea id="f-other" placeholder="e.g. a $100 Publix gift card, a portable sound system, 20 yoga mats"></textarea>'
+       + '<div class="hint">Our team will contact you to arrange drop-off or delivery. You can put its value in the amount box above if you know it.</div></div>';
+  }
+  if (!monthly && !custom && /annual/i.test(p.renewal)) {
+    h += '<label class="consent"><input type="checkbox" id="f-pledge"><span><strong>Keep me as your ' + esc(p.title) + ' sponsor in future seasons.</strong> '
+       + 'About 30 days before each renewal, Square will email you an invoice for the next season — nothing is charged automatically'
+       + (p.limit ? ', and your spot is kept for you' : '') + '. You can stop at any time on the <a href="?manage=1" target="_blank" rel="noopener">manage my sponsorship</a> page, or by emailing info@wtfdc.org. <span style="color:var(--muted)">(Optional)</span></span></label>';
+  }
   if (monthly) {
     h += '<label class="consent"><input type="checkbox" id="f-consent"><span>By continuing, I am signing up for a <strong>recurring monthly donation</strong> to Wings to Fly Dance Company of <strong id="consent-amt">' + (custom ? 'the amount above' : money(p.investment)) + '</strong>, charged to my card each month until I cancel. '
        + 'I can cancel at any time on the <a href="?manage=1" target="_blank" rel="noopener">manage my monthly gift</a> page, or by emailing info@wtfdc.org.</span></label>';
@@ -278,10 +289,13 @@ function setFreq(f) { var keep = collect(); S.freq = f; renderForm(); restore(ke
 function markPay() {
   document.querySelectorAll('#pay label').forEach(function(l) { l.classList.toggle('on', l.querySelector('input').checked); });
   var b = $('submit'); if (b && S.freq !== 'monthly') b.textContent = S.pay === 'card' ? 'Continue to secure payment ›' : 'Confirm my sponsorship';
+  var ob = $('other-box'); if (ob) ob.style.display = S.pay === 'other' ? '' : 'none';
+  var al = $('amount-label'); if (al) al.innerHTML = S.pay === 'other' ? 'Estimated value ($) <span style="font-weight:400;color:var(--muted)">(optional)</span>' : 'Your gift ($) <span class="req">*</span>';
+  height();
 }
 function collect() {
   var o = {};
-  ['amount', 'first', 'last', 'email', 'phone', 'business', 'website', 'recog', 'msg'].forEach(function(k) { var el = $('f-' + k); if (el) o[k] = el.value; });
+  ['amount', 'first', 'last', 'email', 'phone', 'business', 'website', 'recog', 'msg', 'other'].forEach(function(k) { var el = $('f-' + k); if (el) o[k] = el.value; });
   return o;
 }
 function restore(o) { Object.keys(o).forEach(function(k) { var el = $('f-' + k); if (el) el.value = o[k]; }); }
@@ -290,7 +304,8 @@ function showErr(m) { var e = $('err'); e.textContent = m; e.style.display = 'bl
 function submitSignup() {
   var v = collect(), p = S.pick;
   $('err').style.display = 'none';
-  if (p.group === 'custom' && !(Number(v.amount) >= 1)) return showErr('Please enter your gift amount.');
+  if (p.group === 'custom' && S.pay === 'other') { if (!String(v.other || '').trim()) return showErr('Please tell us what you would like to give.'); }
+  else if (p.group === 'custom' && !(Number(v.amount) >= 1)) return showErr('Please enter your gift amount.');
   if (!v.first.trim() || !v.last.trim()) return showErr('Please enter your first and last name.');
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.email.trim())) return showErr('Please enter a valid email address.');
   if (S.freq === 'monthly') {
@@ -301,7 +316,8 @@ function submitSignup() {
   apiPost({ action: 'sponsorSignup', packageId: p.id, amount: v.amount, frequency: S.freq, payMethod: S.pay,
             firstName: v.first, lastName: v.last, email: v.email, phone: v.phone, businessName: v.business, website: v.website,
             recognitionName: v.recog, message: v.msg, consent: S.freq === 'monthly' ? !!$('f-consent').checked : false,
-            hasLogo: !!S.logo, website2: $('f-website2').value }).then(function(r) {
+            hasLogo: !!S.logo, website2: $('f-website2').value,
+            otherGift: S.pay === 'other' ? v.other : '', pledge: !!($('f-pledge') && $('f-pledge').checked) }).then(function(r) {
     if (r && r.soldOut && r.packages) {   // someone else took it a moment ago
       S.packages = r.packages; S.pick = null; renderPackages(); window.scrollTo(0, 0); toTop();
       var note = document.createElement('div'); note.className = 'err'; note.style.cssText = 'display:block;text-align:center;margin:0 0 16px';
@@ -331,6 +347,7 @@ function afterSignup(r, v, btn) {
     setApp('<div class="done"><div class="icon ok">✓</div><h2>Thank you, ' + esc(v.first) + '!</h2>'
       + '<p>Your <strong>' + esc(r.packageTitle) + '</strong> sponsorship (' + esc(r.amountText) + ') is confirmed. We have emailed you a copy of these details.</p>'
       + (r.instructions ? '<div class="box">' + esc(r.instructions) + '</div>' : '') + logoNote
+      + (r.pledge ? '<p style="font-size:13px">Thank you for committing to future seasons! Square will email you next season\'s invoice about 30 days before your renewal date.</p>' : '')
       + '<p style="font-size:13px">Sponsorship ID: <strong>' + esc(r.id) + '</strong></p>'
       + '<a class="sub" href="https://www.wtfdc.org" target="_top">Return to wtfdc.org</a></div>');
     window.scrollTo(0, 0);
@@ -357,7 +374,7 @@ function showDone(id, key) {
 // ── Manage / cancel a monthly gift ──
 var M = { email: '', token: '' };
 function showManage() {
-  setApp('<div class="done" style="text-align:left"><h2 style="text-align:center">Manage your monthly gift</h2>'
+  setApp('<div class="done" style="text-align:left"><h2 style="text-align:center">Manage your sponsorship</h2>'
     + '<p style="text-align:center">Enter the email you used when you signed up. We will email you a 6-digit code.</p>'
     + '<div class="field"><label for="m-email">Email</label><input type="email" id="m-email" autocomplete="email"></div>'
     + '<button class="submit" id="m-send" onclick="manageSend()">Email me a code</button><div class="err" id="err"></div>'
@@ -382,11 +399,19 @@ function manageList() {
   apiPost({ action: 'sponsorManageList', email: M.email, code: $('m-codein').value.trim() }).then(function(r) {
     if (!r.success) return showErr(r.message);
     M.token = r.token;
-    var h = '<div class="done" style="text-align:left"><h2 style="text-align:center">Your monthly gifts</h2>';
-    if (!r.gifts.length) h += '<p style="text-align:center">There are no active monthly gifts for this email.</p>';
+    var pl = r.pledges || [];
+    var h = '<div class="done" style="text-align:left"><h2 style="text-align:center">Your sponsorship</h2>';
+    if (!r.gifts.length && !pl.length) h += '<p style="text-align:center">There are no monthly gifts or future-season commitments for this email.</p>';
+    if (r.gifts.length) h += '<h3 style="font-size:15px;margin:14px 0 6px">Monthly gifts</h3>';
     r.gifts.forEach(function(g) {
       h += '<div class="gift"><span><strong>' + esc(g.packageTitle) + '</strong> · ' + esc(g.amountText) + ' a month' + (g.since ? '<br><span style="font-size:12px;color:var(--muted)">since ' + esc(g.since) + '</span>' : '') + '</span>'
          + '<button class="linkbtn" style="color:var(--bad)" onclick="manageCancel(\'' + esc(g.id) + '\', this)">Cancel this gift</button></div>';
+    });
+    if (pl.length) h += '<h3 style="font-size:15px;margin:18px 0 6px">Committed to future seasons</h3>';
+    pl.forEach(function(g) {
+      var sub = g.invoiceSent ? 'Next season\'s invoice has been sent' + (g.season ? ' (season starts ' + esc(g.season) + ')' : '') : g.renews ? 'Renews ' + esc(g.renews) + ' — the invoice is emailed about 30 days before' : '';
+      h += '<div class="gift"><span><strong>' + esc(g.packageTitle) + '</strong> · ' + esc(g.amountText) + ' a year' + (sub ? '<br><span style="font-size:12px;color:var(--muted)">' + sub + '</span>' : '') + '</span>'
+         + '<button class="linkbtn" style="color:var(--bad)" onclick="manageUnpledge(\'' + esc(g.id) + '\', this)">Stop future renewals</button></div>';
     });
     h += '<div class="err" id="err"></div><a class="sub" style="text-align:center" href="?">‹ Back to sponsorship packages</a></div>';
     setApp(h);
@@ -397,6 +422,16 @@ function manageCancel(id, btn) {
   btn.disabled = true; btn.textContent = 'Cancelling…';
   apiPost({ action: 'sponsorManageCancel', token: M.token, id: id }).then(function(r) {
     if (!r.success) { btn.disabled = false; btn.textContent = 'Cancel this gift'; return showErr(r.message); }
+    btn.parentNode.innerHTML = '<span>' + esc(r.message) + '</span>';
+    height();
+  });
+}
+
+function manageUnpledge(id, btn) {
+  if (btn.getAttribute('data-sure') !== '1') { btn.setAttribute('data-sure', '1'); btn.textContent = 'Tap again to confirm'; return; }
+  btn.disabled = true; btn.textContent = 'Saving…';
+  apiPost({ action: 'sponsorManageUnpledge', token: M.token, id: id }).then(function(r) {
+    if (!r.success) { btn.disabled = false; btn.textContent = 'Stop future renewals'; return showErr(r.message); }
     btn.parentNode.innerHTML = '<span>' + esc(r.message) + '</span>';
     height();
   });

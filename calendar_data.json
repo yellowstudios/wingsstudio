@@ -6127,6 +6127,26 @@
       "isCancelled": false,
       "tiers": [
         {
+          "name": "Group Home Group Rate",
+          "qty": 5,
+          "ticketCount": 5,
+          "quantity": 5,
+          "price": 50,
+          "priceText": "$50.00",
+          "description": "Group homes on the Treasure Coast and surrounding areas receive a discounted rate for attendance of $10/ticket in groups of 5 or more.",
+          "requiresPasscode": true
+        },
+        {
+          "name": "Single Ticket",
+          "qty": 1,
+          "ticketCount": 1,
+          "quantity": 1,
+          "price": 15,
+          "priceText": "$15.00",
+          "description": "Single general admission ticket",
+          "requiresPasscode": false
+        },
+        {
           "name": "Single Vendor Spot",
           "qty": 1,
           "ticketCount": 1,
@@ -6219,7 +6239,7 @@
       "startMs": 1801348200000,
       "dateLabel": "Sat, Jan 30, 2027",
       "costText": "$150.00",
-      "spotsText": "102 spots left",
+      "spotsText": "93 spots left",
       "dayKey": "2027-01-30",
       "duration": "Sat Dec 30 1899 04:00:00 GMT-0500 (Eastern Standard Time)",
       "category": "Fundraising",
@@ -6237,6 +6257,36 @@
       "isCancelled": false,
       "tiers": [
         {
+          "name": "Single Ticket",
+          "qty": 1,
+          "ticketCount": 1,
+          "quantity": 1,
+          "price": 150,
+          "priceText": "$150.00",
+          "description": "Single ticket including a seat at a randomly assigned table",
+          "requiresPasscode": false
+        },
+        {
+          "name": "Table for 8",
+          "qty": 8,
+          "ticketCount": 8,
+          "quantity": 8,
+          "price": 1000,
+          "priceText": "$1000.00",
+          "description": "8 single tickets all seated at the same table",
+          "requiresPasscode": false
+        },
+        {
+          "name": "Discounted Ticket",
+          "qty": 1,
+          "ticketCount": 1,
+          "quantity": 1,
+          "price": 100,
+          "priceText": "$100.00",
+          "description": "Single ticket including a seat at a randomly assigned table provided at a discounted rate using a custom code",
+          "requiresPasscode": true
+        },
+        {
           "name": "Table for 10",
           "qty": 10,
           "ticketCount": 10,
@@ -6247,7 +6297,7 @@
           "requiresPasscode": true
         }
       ],
-      "accessOnly": true,
+      "accessOnly": false,
       "registrationFormType": "Standard",
       "externalUrl": "",
       "paymentOption": "USD",
@@ -6284,7 +6334,7 @@
             "startMs": 1801348200000,
             "dateLabel": "Sat, Jan 30, 2027",
             "costText": "$150.00",
-            "spotsText": "102 spots left",
+            "spotsText": "93 spots left",
             "dayKey": "2027-01-30",
             "duration": "Sat Dec 30 1899 04:00:00 GMT-0500 (Eastern Standard Time)",
             "category": "Fundraising",
@@ -6302,6 +6352,36 @@
             "isCancelled": false,
             "tiers": [
               {
+                "name": "Single Ticket",
+                "qty": 1,
+                "ticketCount": 1,
+                "quantity": 1,
+                "price": 150,
+                "priceText": "$150.00",
+                "description": "Single ticket including a seat at a randomly assigned table",
+                "requiresPasscode": false
+              },
+              {
+                "name": "Table for 8",
+                "qty": 8,
+                "ticketCount": 8,
+                "quantity": 8,
+                "price": 1000,
+                "priceText": "$1000.00",
+                "description": "8 single tickets all seated at the same table",
+                "requiresPasscode": false
+              },
+              {
+                "name": "Discounted Ticket",
+                "qty": 1,
+                "ticketCount": 1,
+                "quantity": 1,
+                "price": 100,
+                "priceText": "$100.00",
+                "description": "Single ticket including a seat at a randomly assigned table provided at a discounted rate using a custom code",
+                "requiresPasscode": true
+              },
+              {
                 "name": "Table for 10",
                 "qty": 10,
                 "ticketCount": 10,
@@ -6312,7 +6392,7 @@
                 "requiresPasscode": true
               }
             ],
-            "accessOnly": true,
+            "accessOnly": false,
             "registrationFormType": "Standard",
             "externalUrl": "",
             "paymentOption": "USD",

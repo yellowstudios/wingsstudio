@@ -6237,37 +6237,17 @@
       "isCancelled": false,
       "tiers": [
         {
-          "name": "Single Ticket",
-          "qty": 1,
-          "ticketCount": 1,
-          "quantity": 1,
-          "price": 150,
-          "priceText": "$150.00",
-          "description": "Single ticket including a seat at a randomly assigned table",
-          "requiresPasscode": false
-        },
-        {
-          "name": "Table for 8",
-          "qty": 8,
-          "ticketCount": 8,
-          "quantity": 8,
-          "price": 1000,
-          "priceText": "$1000.00",
-          "description": "8 single tickets all seated at the same table",
-          "requiresPasscode": false
-        },
-        {
-          "name": "Discounted Ticket",
-          "qty": 1,
-          "ticketCount": 1,
-          "quantity": 1,
-          "price": 100,
-          "priceText": "$100.00",
-          "description": "Single ticket including a seat at a randomly assigned table provided at a discounted rate using a custom code",
+          "name": "Table for 10",
+          "qty": 10,
+          "ticketCount": 10,
+          "quantity": 10,
+          "price": 1250,
+          "priceText": "$1250.00",
+          "description": "This code is used for an event when a table of 10 is needed and it should only be used with approval from a Wings to Fly leadership member.",
           "requiresPasscode": true
         }
       ],
-      "accessOnly": false,
+      "accessOnly": true,
       "registrationFormType": "Standard",
       "externalUrl": "",
       "paymentOption": "USD",
@@ -6322,37 +6302,17 @@
             "isCancelled": false,
             "tiers": [
               {
-                "name": "Single Ticket",
-                "qty": 1,
-                "ticketCount": 1,
-                "quantity": 1,
-                "price": 150,
-                "priceText": "$150.00",
-                "description": "Single ticket including a seat at a randomly assigned table",
-                "requiresPasscode": false
-              },
-              {
-                "name": "Table for 8",
-                "qty": 8,
-                "ticketCount": 8,
-                "quantity": 8,
-                "price": 1000,
-                "priceText": "$1000.00",
-                "description": "8 single tickets all seated at the same table",
-                "requiresPasscode": false
-              },
-              {
-                "name": "Discounted Ticket",
-                "qty": 1,
-                "ticketCount": 1,
-                "quantity": 1,
-                "price": 100,
-                "priceText": "$100.00",
-                "description": "Single ticket including a seat at a randomly assigned table provided at a discounted rate using a custom code",
+                "name": "Table for 10",
+                "qty": 10,
+                "ticketCount": 10,
+                "quantity": 10,
+                "price": 1250,
+                "priceText": "$1250.00",
+                "description": "This code is used for an event when a table of 10 is needed and it should only be used with approval from a Wings to Fly leadership member.",
                 "requiresPasscode": true
               }
             ],
-            "accessOnly": false,
+            "accessOnly": true,
             "registrationFormType": "Standard",
             "externalUrl": "",
             "paymentOption": "USD",

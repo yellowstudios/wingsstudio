@@ -85,7 +85,11 @@
   .pkg.taken .past { opacity: .8; }
   .logo-box { border: 1.5px dashed #d8cbb0; border-radius: 10px; padding: 12px; background: #fffdf8; }
   .logo-box input[type=file] { font: inherit; font-size: 13px; width: 100%; }
-  .logo-prev { display:flex; align-items:center; gap: 10px; margin-top: 8px; font-size: 13px; }
+  .logo-prev { display:flex; align-items:center; gap: 10px; margin: 0 0 8px; font-size: 13px; flex-wrap: wrap; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+  .logo-prev .fn { flex: 1; min-width: 120px; word-break: break-all; } .logo-prev .sz { color: var(--muted); font-size: 12px; }
+  .logo-prev .doc { font-size: 24px; } .logo-prev .for { font-size: 13px; white-space: nowrap; } .logo-prev select { font: inherit; font-size: 13px; padding: 4px 6px; margin-left: 4px; }
+  .addfile { display: inline-block; cursor: pointer; border: 1px solid #d8cbb0; background: #fff; border-radius: 8px; padding: 8px 14px; font-size: 14px; font-weight: 600; color: #7a5a12; }
+  .addfile input { display: none; }
   .logo-prev img { max-height: 56px; max-width: 140px; border: 1px solid var(--line); border-radius: 6px; background: #fff; padding: 3px; }
   .logo-prev .x { background:none; border:none; color: var(--bad); text-decoration: underline; cursor: pointer; font-size: 12px; padding: 0; }
   .hp { position:absolute; left:-9999px; }
@@ -207,10 +211,11 @@ function renderForm() {
      + '<div class="row"><div class="field"><label for="f-business">Business or organization</label><input type="text" id="f-business" autocomplete="organization"><div class="hint">If you are sponsoring as a business.</div></div>'
      + '<div class="field"><label for="f-website">Website</label><input type="text" id="f-website" placeholder="https://"></div></div>'
      + '<div class="field"><label for="f-recog">How should we list your name?</label><input type="text" id="f-recog" placeholder="e.g. The Smith Family, Smith Insurance Agency, or Anonymous"><div class="hint">This is how you will appear in programs and on our sponsor page.</div></div>'
-     + '<div class="field"><label for="f-logo">Your logo <span style="font-weight:400;color:var(--muted)">(optional)</span></label>'
-     + '<div class="logo-box"><input type="file" id="f-logo" accept=".png,.jpg,.jpeg,.svg,.pdf,image/png,image/jpeg,image/svg+xml,application/pdf" onchange="pickLogo(this)">'
-     + '<div class="hint">PNG, JPG, SVG or PDF, up to 10 MB — for programs and our sponsor page. You can also email it to info@wtfdc.org later.</div>'
-     + '<div class="logo-prev" id="logo-prev"></div></div></div>'
+     + '<div class="field"><label for="f-logo">Your logo and artwork <span style="font-weight:400;color:var(--muted)">(optional)</span></label>'
+     + '<div class="logo-box"><div id="logo-prev"></div>'
+     + '<label class="addfile" id="addfile"><input type="file" id="f-logo" multiple accept=".png,.jpg,.jpeg,.svg,.pdf,image/png,image/jpeg,image/svg+xml,application/pdf" onchange="pickLogo(this)"><span>＋ Add a file</span></label>'
+     + '<div class="hint">For example your logo, a program ad and a social media graphic — choose what each file is for. PNG, JPG, SVG or PDF, up to 10 MB each, up to ' + MAX_FILES + ' files. You can also email them to info@wtfdc.org later.</div>'
+     + '</div></div>'
      + '<div class="field"><label for="f-msg">Anything you would like us to know?</label><textarea id="f-msg"></textarea></div>'
      + '<input type="text" id="f-website2" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">';
 
@@ -252,38 +257,63 @@ function renderForm() {
   if (amt) amt.addEventListener('input', function() { var c = $('consent-amt'); if (c) c.textContent = Number(amt.value) > 0 ? money(amt.value) : 'the amount above'; });
   height();
 }
-// ── Logo ──
+// ── Logo and artwork files (several allowed, each labelled with what it is for) ──
 var LOGO_TYPES = { 'image/png': 1, 'image/jpeg': 1, 'image/svg+xml': 1, 'application/pdf': 1 };
+var FILE_LABELS = ['Logo', 'Program ad', 'Social media', 'Other'];
+var MAX_FILES = 5;
+S.files = S.files || [];
+function guessLabel(name) {
+  if (/\b(ad|advert|program|half|full|quarter|page)\b/i.test(name)) return 'Program ad';
+  if (/(social|insta|facebook|post|story|reel|twitter|linkedin)/i.test(name)) return 'Social media';
+  if (/logo/i.test(name) || !S.files.some(function(x) { return x.label === 'Logo'; })) return 'Logo';
+  return 'Other';
+}
 function pickLogo(inp) {
-  var f = inp.files && inp.files[0];
   $('err').style.display = 'none';
-  if (!f) return;
-  var type = f.type || (/\.svg$/i.test(f.name) ? 'image/svg+xml' : /\.pdf$/i.test(f.name) ? 'application/pdf' : '');
-  if (!LOGO_TYPES[type]) { inp.value = ''; return showErr('Please choose a PNG, JPG, SVG or PDF file for your logo.'); }
-  if (f.size > 10 * 1024 * 1024) { inp.value = ''; return showErr('Your logo file is larger than 10 MB. Please choose a smaller file, or email it to info@wtfdc.org.'); }
-  S.logo = { file: f, type: type, url: /^image\//.test(type) ? URL.createObjectURL(f) : '' };
+  var list = [].slice.call(inp.files || []);
+  for (var i = 0; i < list.length; i++) {
+    var f = list[i];
+    if (S.files.length >= MAX_FILES) { showErr('Up to ' + MAX_FILES + ' files can be sent here — please email any others to info@wtfdc.org.'); break; }
+    var type = f.type || (/\.svg$/i.test(f.name) ? 'image/svg+xml' : /\.pdf$/i.test(f.name) ? 'application/pdf' : '');
+    if (!LOGO_TYPES[type]) { showErr('“' + f.name + '” is not a PNG, JPG, SVG or PDF file.'); continue; }
+    if (f.size > 10 * 1024 * 1024) { showErr('“' + f.name + '” is larger than 10 MB. Please choose a smaller file, or email it to info@wtfdc.org.'); continue; }
+    S.files.push({ file: f, type: type, url: /^image\//.test(type) ? URL.createObjectURL(f) : '', label: guessLabel(f.name) });
+  }
+  inp.value = '';
   showLogo();
 }
 function showLogo() {
   var box = $('logo-prev'); if (!box) return;
-  if (!S.logo) { box.innerHTML = ''; return; }
-  box.innerHTML = (S.logo.url ? '<img src="' + S.logo.url + '" alt="Your logo">' : '<span>📄</span>')
-    + '<span>' + esc(S.logo.file.name) + ' · ' + (S.logo.file.size < 1048576 ? Math.max(1, Math.round(S.logo.file.size / 1024)) + ' KB' : (S.logo.file.size / 1048576).toFixed(1) + ' MB') + '</span>'
-    + '<button type="button" class="x" onclick="S.logo=null;$(\'f-logo\').value=\'\';showLogo()">Remove</button>';
+  box.innerHTML = S.files.map(function(x, i) {
+    return '<div class="logo-prev">' + (x.url ? '<img src="' + x.url + '" alt="">' : '<span class="doc">📄</span>')
+      + '<span class="fn">' + esc(x.file.name) + '<br><span class="sz">' + (x.file.size < 1048576 ? Math.max(1, Math.round(x.file.size / 1024)) + ' KB' : (x.file.size / 1048576).toFixed(1) + ' MB') + '</span></span>'
+      + '<label class="for">For <select onchange="S.files[' + i + '].label=this.value">' + FILE_LABELS.map(function(l) { return '<option' + (l === x.label ? ' selected' : '') + '>' + l + '</option>'; }).join('') + '</select></label>'
+      + '<button type="button" class="x" onclick="S.files.splice(' + i + ',1);showLogo()">Remove</button></div>';
+  }).join('');
+  var add = $('addfile'); if (add) { add.style.display = S.files.length >= MAX_FILES ? 'none' : ''; add.querySelector('span').textContent = S.files.length ? '＋ Add another file' : '＋ Add a file'; }
   height();
 }
-function uploadLogo(r) {   // after the sign-up is saved: send the logo, then carry on (a failed upload never stops the sign-up)
-  if (!S.logo) return Promise.resolve({ skipped: true });
+function uploadOne(r, x) {
   return new Promise(function(res) {
     var fr = new FileReader();
     fr.onload = function() {
-      apiPost({ action: 'sponsorLogo', id: r.id, k: r.key, name: S.logo.file.name, type: S.logo.type, data: String(fr.result).split(',')[1] || '' })
-        .then(function(x) { res(x && x.success ? { ok: true } : { ok: false, message: (x && x.message) || '' }); })
+      apiPost({ action: 'sponsorLogo', id: r.id, k: r.key, name: x.file.name, type: x.type, label: x.label, data: String(fr.result).split(',')[1] || '' })
+        .then(function(y) { res(y && y.success ? { ok: true } : { ok: false, message: (y && y.message) || '' }); })
         .catch(function() { res({ ok: false }); });
     };
     fr.onerror = function() { res({ ok: false }); };
-    fr.readAsDataURL(S.logo.file);
+    fr.readAsDataURL(x.file);
   });
+}
+function uploadLogo(r, btn) {   // after the sign-up is saved: send the files one by one (a failed upload never stops the sign-up)
+  var failed = [], i = 0;
+  function next() {
+    if (i >= S.files.length) return Promise.resolve({ ok: !failed.length, failed: failed });
+    var x = S.files[i++];
+    if (btn) btn.textContent = S.files.length > 1 ? 'Uploading file ' + i + ' of ' + S.files.length + '…' : 'Uploading your file…';
+    return uploadOne(r, x).then(function(up) { if (!up.ok) failed.push(x.file.name); return next(); });
+  }
+  return S.files.length ? next() : Promise.resolve({ skipped: true });
 }
 function setFreq(f) { var keep = collect(); S.freq = f; renderForm(); restore(keep); }
 function markPay() {
@@ -316,7 +346,7 @@ function submitSignup() {
   apiPost({ action: 'sponsorSignup', packageId: p.id, amount: v.amount, frequency: S.freq, payMethod: S.pay,
             firstName: v.first, lastName: v.last, email: v.email, phone: v.phone, businessName: v.business, website: v.website,
             recognitionName: v.recog, message: v.msg, consent: S.freq === 'monthly' ? !!$('f-consent').checked : false,
-            hasLogo: !!S.logo, website2: $('f-website2').value,
+            hasLogo: S.files.length > 0, fileCount: S.files.length, website2: $('f-website2').value,
             otherGift: S.pay === 'other' ? v.other : '', pledge: !!($('f-pledge') && $('f-pledge').checked) }).then(function(r) {
     if (r && r.soldOut && r.packages) {   // someone else took it a moment ago
       S.packages = r.packages; S.pick = null; renderPackages(); window.scrollTo(0, 0); toTop();
@@ -325,12 +355,11 @@ function submitSignup() {
       return;
     }
     if (!r || !r.success) { btn.disabled = false; btn.textContent = 'Try again'; return showErr((r && r.message) || 'Something went wrong. Please try again.'); }
-    if (S.logo) btn.textContent = 'Uploading your logo…';
-    uploadLogo(r).then(function(up) { r.logoProblem = up && up.ok === false; afterSignup(r, v, btn); });
+    uploadLogo(r, btn).then(function(up) { r.logoProblem = up && up.ok === false; r.failedFiles = (up && up.failed) || []; afterSignup(r, v, btn); });
   }).catch(function() { btn.disabled = false; btn.textContent = 'Try again'; showErr('We could not reach our server. Please try again in a moment.'); });
 }
 function afterSignup(r, v, btn) {
-    var logoNote = r.logoProblem ? '<p style="font-size:13px;color:var(--bad)">We could not upload your logo — please email it to <a href="mailto:info@wtfdc.org">info@wtfdc.org</a>.</p>' : '';
+    var logoNote = r.logoProblem ? '<p style="font-size:13px;color:var(--bad)">We could not upload ' + (r.failedFiles && r.failedFiles.length ? r.failedFiles.map(function(n) { return '“' + esc(n) + '”'; }).join(', ') : 'your file') + ' — please email ' + (r.failedFiles && r.failedFiles.length > 1 ? 'them' : 'it') + ' to <a href="mailto:info@wtfdc.org">info@wtfdc.org</a>.</p>' : '';
     if (r.checkoutUrl) {
       // Straight on to Square's secure payment page (Square does not allow its payment page inside other websites)
       btn.textContent = 'Opening secure payment…';

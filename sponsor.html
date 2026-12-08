@@ -88,6 +88,19 @@
   .logo-prev { display:flex; align-items:center; gap: 10px; margin: 0 0 8px; font-size: 13px; flex-wrap: wrap; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
   .logo-prev .fn { flex: 1; min-width: 120px; word-break: break-all; } .logo-prev .sz { color: var(--muted); font-size: 12px; }
   .logo-prev .doc { font-size: 24px; } .logo-prev .for { font-size: 13px; white-space: nowrap; } .logo-prev select { font: inherit; font-size: 13px; padding: 4px 6px; margin-left: 4px; }
+  .prog { border: 2px solid var(--accent); background: var(--cream); border-radius: 12px; padding: 16px 18px; margin-top: 4px; }
+  .prog .pt { font-weight: 800; font-size: 17px; margin-bottom: 4px; }
+  .prog .ps { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+  .prog ul, .status ul { list-style: none; padding: 0; margin: 0; }
+  .prog li, .status li { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 15px; }
+  .prog li .ic, .status li .ic { width: 22px; height: 22px; flex: 0 0 22px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 13px; font-weight: 800; }
+  .ic.wait { border: 2px solid #ddd2b8; } .ic.run { border: 3px solid #ecdcae; border-top-color: var(--accent-dark); animation: spin .8s linear infinite; }
+  .ic.ok { background: var(--ok); color: #fff; } .ic.bad { background: var(--bad); color: #fff; }
+  li.dim { color: var(--muted); } li.lit { color: var(--ink); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .status { text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 14px 0; }
+  .form-busy input, .form-busy textarea, .form-busy select, .form-busy button, .form-busy label { pointer-events: none; }
+  .form-busy .field, .form-busy .row, .form-busy .pay, .form-busy .consent { opacity: .55; }
   .addfile { display: inline-block; cursor: pointer; border: 1px solid #d8cbb0; background: #fff; border-radius: 8px; padding: 8px 14px; font-size: 14px; font-weight: 600; color: #7a5a12; }
   .addfile input { display: none; }
   .logo-prev img { max-height: 56px; max-width: 140px; border: 1px solid var(--line); border-radius: 6px; background: #fff; padding: 3px; }
@@ -305,11 +318,12 @@ function uploadOne(r, x) {
     fr.readAsDataURL(x.file);
   });
 }
-function uploadLogo(r, btn) {   // after the sign-up is saved: send the files one by one (a failed upload never stops the sign-up)
+function uploadLogo(r, btn, onStep) {   // after the sign-up is saved: send the files one by one (a failed upload never stops the sign-up)
   var failed = [], i = 0;
   function next() {
     if (i >= S.files.length) return Promise.resolve({ ok: !failed.length, failed: failed });
     var x = S.files[i++];
+    if (onStep) onStep(i, S.files.length);
     if (btn) btn.textContent = S.files.length > 1 ? 'Uploading file ' + i + ' of ' + S.files.length + '…' : 'Uploading your file…';
     return uploadOne(r, x).then(function(up) { if (!up.ok) failed.push(x.file.name); return next(); });
   }
@@ -331,6 +345,36 @@ function collect() {
 function restore(o) { Object.keys(o).forEach(function(k) { var el = $('f-' + k); if (el) el.value = o[k]; }); }
 function showErr(m) { var e = $('err'); e.textContent = m; e.style.display = 'block'; height(); }
 
+// ── Progress (what is happening after "Confirm") ──
+function stepsHtml(list) {
+  return '<ul>' + list.map(function(x) {
+    var ic = x.st === 'ok' ? '<span class="ic ok">✓</span>' : x.st === 'bad' ? '<span class="ic bad">!</span>' : x.st === 'run' ? '<span class="ic run"></span>' : '<span class="ic wait"></span>';
+    return '<li class="' + (x.st === 'wait' ? 'dim' : 'lit') + '" id="st-' + x.id + '">' + ic + '<span>' + esc(x.text) + '</span></li>';
+  }).join('') + '</ul>';
+}
+function setStep(id, st, text) {
+  var li = $('st-' + id); if (!li) return;
+  var x = { id: id, st: st, text: text || li.querySelector('span:last-child').textContent };
+  var tmp = document.createElement('div'); tmp.innerHTML = stepsHtml([x]); li.replaceWith(tmp.firstChild.firstChild); height();
+}
+function showProgress(card) {
+  var steps = [{ id: 'save', st: 'run', text: 'Saving your sponsorship' }];
+  if (S.files.length) steps.push({ id: 'files', st: 'wait', text: S.files.length > 1 ? 'Uploading your ' + S.files.length + ' files' : 'Uploading your file' });
+  steps.push(card ? { id: 'pay', st: 'wait', text: 'Opening Square\'s secure payment page' } : { id: 'confirm', st: 'wait', text: 'Confirming' });
+  var box = document.createElement('div'); box.className = 'prog'; box.id = 'prog';
+  box.innerHTML = '<div class="pt">Working on it…</div><div class="ps">Please keep this page open — this takes a few seconds.</div>' + stepsHtml(steps);
+  var b = $('submit'); b.style.display = 'none'; b.parentNode.insertBefore(box, b);
+  var f = $('signup'); if (f) f.classList.add('form-busy');
+  box.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  height();
+}
+function hideProgress() {
+  var p = $('prog'); if (p) p.remove();
+  var b = $('submit'); if (b) { b.style.display = ''; b.disabled = false; b.textContent = 'Try again'; }
+  var f = $('signup'); if (f) f.classList.remove('form-busy');
+  height();
+}
+
 function submitSignup() {
   var v = collect(), p = S.pick;
   $('err').style.display = 'none';
@@ -343,20 +387,32 @@ function submitSignup() {
     if (!$('f-consent').checked) return showErr('Please tick the box to agree to the monthly donation.');
   }
   var btn = $('submit'); btn.disabled = true; btn.textContent = 'One moment…';
+  var card = S.pay === 'card' || S.freq === 'monthly';
+  showProgress(card);
   apiPost({ action: 'sponsorSignup', packageId: p.id, amount: v.amount, frequency: S.freq, payMethod: S.pay,
             firstName: v.first, lastName: v.last, email: v.email, phone: v.phone, businessName: v.business, website: v.website,
             recognitionName: v.recog, message: v.msg, consent: S.freq === 'monthly' ? !!$('f-consent').checked : false,
             hasLogo: S.files.length > 0, fileCount: S.files.length, website2: $('f-website2').value,
             otherGift: S.pay === 'other' ? v.other : '', pledge: !!($('f-pledge') && $('f-pledge').checked) }).then(function(r) {
     if (r && r.soldOut && r.packages) {   // someone else took it a moment ago
+      hideProgress();
       S.packages = r.packages; S.pick = null; renderPackages(); window.scrollTo(0, 0); toTop();
       var note = document.createElement('div'); note.className = 'err'; note.style.cssText = 'display:block;text-align:center;margin:0 0 16px';
       note.textContent = r.message; $('app').insertBefore(note, $('app').firstChild); height();
       return;
     }
-    if (!r || !r.success) { btn.disabled = false; btn.textContent = 'Try again'; return showErr((r && r.message) || 'Something went wrong. Please try again.'); }
-    uploadLogo(r, btn).then(function(up) { r.logoProblem = up && up.ok === false; r.failedFiles = (up && up.failed) || []; afterSignup(r, v, btn); });
-  }).catch(function() { btn.disabled = false; btn.textContent = 'Try again'; showErr('We could not reach our server. Please try again in a moment.'); });
+    if (!r || !r.success) { hideProgress(); return showErr((r && r.message) || 'Something went wrong. Please try again.'); }
+    setStep('save', 'ok', 'Sponsorship saved — ID ' + r.id);
+    if (!r.checkoutUrl) { afterSignup(r, v, btn); return; }   // no payment page: thank-you now, the rest finishes on it
+    // Card: files first (leaving for Square stops anything still running), then Square
+    if (S.files.length) setStep('files', 'run');
+    uploadLogo(r, null, function(i, n) { setStep('files', 'run', n > 1 ? 'Uploading file ' + i + ' of ' + n : 'Uploading your file'); }).then(function(up) {
+      r.logoProblem = up && up.ok === false; r.failedFiles = (up && up.failed) || [];
+      if (S.files.length) setStep('files', r.logoProblem ? 'bad' : 'ok', r.logoProblem ? 'Some files did not upload — you can email them to info@wtfdc.org' : (S.files.length > 1 ? 'Files received' : 'File received'));
+      setStep('pay', 'run');
+      afterSignup(r, v, btn);
+    });
+  }).catch(function() { hideProgress(); showErr('We could not reach our server. Please check your internet connection and try again.'); });
 }
 function afterSignup(r, v, btn) {
     var logoNote = r.logoProblem ? '<p style="font-size:13px;color:var(--bad)">We could not upload ' + (r.failedFiles && r.failedFiles.length ? r.failedFiles.map(function(n) { return '“' + esc(n) + '”'; }).join(', ') : 'your file') + ' — please email ' + (r.failedFiles && r.failedFiles.length > 1 ? 'them' : 'it') + ' to <a href="mailto:info@wtfdc.org">info@wtfdc.org</a>.</p>' : '';
@@ -373,13 +429,33 @@ function afterSignup(r, v, btn) {
         + '<p style="font-size:12px;margin-top:12px;text-align:center">You will come back to this page when the payment is complete. Sponsorship ID ' + esc(r.id) + '.</p></div>');
       return;
     }
+    var live = [];
+    if (r.finishing) live.push({ id: 'mail', st: 'run', text: r.payMethod === 'invoice' ? 'Square is creating your invoice and emailing it to you' : 'Emailing you a copy of these details' });
+    if (S.files.length) live.push({ id: 'files', st: 'run', text: S.files.length > 1 ? 'Uploading your ' + S.files.length + ' files' : 'Uploading your file' });
     setApp('<div class="done"><div class="icon ok">✓</div><h2>Thank you, ' + esc(v.first) + '!</h2>'
-      + '<p>Your <strong>' + esc(r.packageTitle) + '</strong> sponsorship (' + esc(r.amountText) + ') is confirmed. We have emailed you a copy of these details.</p>'
-      + (r.instructions ? '<div class="box">' + esc(r.instructions) + '</div>' : '') + logoNote
+      + '<p>Your <strong>' + esc(r.packageTitle) + '</strong> sponsorship (' + esc(r.amountText) + ') is confirmed' + (r.finishing ? '.' : '. We have emailed you a copy of these details.') + '</p>'
+      + (live.length ? '<div class="status" id="live">' + stepsHtml(live) + '<div class="ps" id="live-note" style="font-size:12px;color:var(--muted);margin-top:4px">Almost done — please keep this page open for a moment.</div></div>' : '')
+      + (r.instructions ? '<div class="box" id="instr">' + esc(r.instructions) + '</div>' : '') + logoNote
       + (r.pledge ? '<p style="font-size:13px">Thank you for committing to future seasons! Square will email you next season\'s invoice about 30 days before your renewal date.</p>' : '')
       + '<p style="font-size:13px">Sponsorship ID: <strong>' + esc(r.id) + '</strong></p>'
       + '<a class="sub" href="https://www.wtfdc.org" target="_top">Return to wtfdc.org</a></div>');
     window.scrollTo(0, 0);
+    if (!live.length) return;
+    // Finish in the background while they read: files and the email / Square invoice at the same time
+    var left = live.length, doneOne = function() { if (--left <= 0) { var n = $('live-note'); if (n) n.textContent = 'All done — you can close this page.'; height(); } };
+    if (S.files.length) uploadLogo(r, null, function(i, n) { setStep('files', 'run', n > 1 ? 'Uploading file ' + i + ' of ' + n : 'Uploading your file'); }).then(function(up) {
+      var bad = up && up.ok === false;
+      setStep('files', bad ? 'bad' : 'ok', bad ? 'We could not upload ' + (up.failed || []).join(', ') + ' — please email ' + ((up.failed || []).length > 1 ? 'them' : 'it') + ' to info@wtfdc.org' : (S.files.length > 1 ? 'Your files were received' : 'Your file was received'));
+      doneOne();
+    });
+    if (r.finishing) apiPost({ action: 'sponsorFinish', id: r.id, k: r.key }).then(function(f) {
+      if (f && f.success && !f.already) {
+        if (r.payMethod === 'invoice') setStep('mail', f.invoiceFailed ? 'bad' : 'ok', f.invoiceFailed ? 'Square could not send the invoice automatically — our team will email it to you shortly' : 'Square has emailed your invoice to you');
+        else setStep('mail', f.emailed === false ? 'bad' : 'ok', f.emailed === false ? 'We could not email you a copy — these details are below' : 'We have emailed you a copy of these details');
+        var ins = $('instr'); if (ins && f.instructions) ins.textContent = f.instructions;
+      } else setStep('mail', 'ok', r.payMethod === 'invoice' ? 'Your invoice is on its way by email' : 'A copy of these details is on its way by email');
+      doneOne();
+    }).catch(function() { setStep('mail', 'ok', 'A copy of these details is on its way by email'); doneOne(); });   // the server finishes it anyway
 }
 
 // ── Back from Square ──

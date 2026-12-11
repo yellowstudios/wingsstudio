@@ -5849,7 +5849,7 @@
       "startMs": 1801348200000,
       "dateLabel": "Sat, Jan 30, 2027",
       "costText": "$150.00",
-      "spotsText": "57 spots left",
+      "spotsText": "40 spots left",
       "dayKey": "2027-01-30",
       "duration": "Sat Dec 30 1899 04:00:00 GMT-0500 (Eastern Standard Time)",
       "category": "Fundraising",
@@ -5895,16 +5895,6 @@
           "priceText": "$100.00",
           "description": "Single ticket including a seat at a randomly assigned table provided at a discounted rate using a custom code",
           "requiresPasscode": true
-        },
-        {
-          "name": "Table for 10",
-          "qty": 10,
-          "ticketCount": 10,
-          "quantity": 10,
-          "price": 1250,
-          "priceText": "$1250.00",
-          "description": "This code is used for an event when a table of 10 is needed and it should only be used with approval from a Wings to Fly leadership member.",
-          "requiresPasscode": true
         }
       ],
       "accessOnly": false,
@@ -5944,7 +5934,7 @@
             "startMs": 1801348200000,
             "dateLabel": "Sat, Jan 30, 2027",
             "costText": "$150.00",
-            "spotsText": "47 spots left",
+            "spotsText": "40 spots left",
             "dayKey": "2027-01-30",
             "duration": "Sat Dec 30 1899 04:00:00 GMT-0500 (Eastern Standard Time)",
             "category": "Fundraising",

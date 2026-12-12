@@ -1,13 +1,7 @@
 {
   "view": "year",
-  "todayKey": "2026-12-11",
+  "todayKey": "2026-12-12",
   "days": [
-    {
-      "key": "2026-11-11",
-      "name": "Wed",
-      "num": "11",
-      "monthNum": "11"
-    },
     {
       "key": "2026-11-12",
       "name": "Thu",
@@ -2376,6 +2370,12 @@
       "key": "2027-12-11",
       "name": "Sat",
       "num": "11",
+      "monthNum": "12"
+    },
+    {
+      "key": "2027-12-12",
+      "name": "Sun",
+      "num": "12",
       "monthNum": "12"
     }
   ],
